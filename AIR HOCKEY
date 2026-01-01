@@ -1,0 +1,117 @@
+import pygame
+import sys
+
+pygame.init()
+
+# Screen
+WIDTH, HEIGHT = 900, 500
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Air Hockey - 2 Player")
+
+# Colors
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+BLUE = (0, 150, 255)
+RED = (255, 80, 80)
+
+# Clock
+clock = pygame.time.Clock()
+
+# Player (Mallet)
+MALLET_RADIUS = 20
+MALLET_SPEED = 6
+
+p1_pos = pygame.Vector2(150, HEIGHT // 2)
+p2_pos = pygame.Vector2(WIDTH - 150, HEIGHT // 2)
+
+# Puck
+PUCK_RADIUS = 15
+puck_pos = pygame.Vector2(WIDTH // 2, HEIGHT // 2)
+puck_vel = pygame.Vector2(5, 4)
+
+# Score
+p1_score = 0
+p2_score = 0
+font = pygame.font.SysFont(None, 36)
+
+GOAL_HEIGHT = 150
+
+def draw():
+    screen.fill(BLACK)
+
+    # Center line
+    pygame.draw.line(screen, WHITE, (WIDTH//2, 0), (WIDTH//2, HEIGHT), 2)
+
+    # Goals
+    pygame.draw.rect(screen, WHITE, (0, HEIGHT//2 - GOAL_HEIGHT//2, 10, GOAL_HEIGHT))
+    pygame.draw.rect(screen, WHITE, (WIDTH-10, HEIGHT//2 - GOAL_HEIGHT//2, 10, GOAL_HEIGHT))
+
+    # Mallets
+    pygame.draw.circle(screen, BLUE, p1_pos, MALLET_RADIUS)
+    pygame.draw.circle(screen, RED, p2_pos, MALLET_RADIUS)
+
+    # Puck
+    pygame.draw.circle(screen, WHITE, puck_pos, PUCK_RADIUS)
+
+    # Score
+    s1 = font.render(str(p1_score), True, WHITE)
+    s2 = font.render(str(p2_score), True, WHITE)
+    screen.blit(s1, (WIDTH//4, 20))
+    screen.blit(s2, (WIDTH*3//4, 20))
+
+    pygame.display.flip()
+
+while True:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+
+    keys = pygame.key.get_pressed()
+
+    # Player 1 (WASD)
+    if keys[pygame.K_w]: p1_pos.y -= MALLET_SPEED
+    if keys[pygame.K_s]: p1_pos.y += MALLET_SPEED
+    if keys[pygame.K_a]: p1_pos.x -= MALLET_SPEED
+    if keys[pygame.K_d]: p1_pos.x += MALLET_SPEED
+
+    # Player 2 (Arrow Keys)
+    if keys[pygame.K_UP]: p2_pos.y -= MALLET_SPEED
+    if keys[pygame.K_DOWN]: p2_pos.y += MALLET_SPEED
+    if keys[pygame.K_LEFT]: p2_pos.x -= MALLET_SPEED
+    if keys[pygame.K_RIGHT]: p2_pos.x += MALLET_SPEED
+
+    # Boundaries (half court)
+    p1_pos.x = max(MALLET_RADIUS, min(WIDTH//2 - MALLET_RADIUS, p1_pos.x))
+    p2_pos.x = max(WIDTH//2 + MALLET_RADIUS, min(WIDTH - MALLET_RADIUS, p2_pos.x))
+
+    p1_pos.y = max(MALLET_RADIUS, min(HEIGHT - MALLET_RADIUS, p1_pos.y))
+    p2_pos.y = max(MALLET_RADIUS, min(HEIGHT - MALLET_RADIUS, p2_pos.y))
+
+    # Move puck
+    puck_pos += puck_vel
+
+    # Wall bounce
+    if puck_pos.y <= PUCK_RADIUS or puck_pos.y >= HEIGHT - PUCK_RADIUS:
+        puck_vel.y *= -1
+
+    # Mallet collision
+    for mallet in [p1_pos, p2_pos]:
+        dist = puck_pos.distance_to(mallet)
+        if dist < PUCK_RADIUS + MALLET_RADIUS:
+            direction = (puck_pos - mallet).normalize()
+            puck_vel = direction * 7
+
+    # Goal check
+    if puck_pos.x < 0:
+        p2_score += 1
+        puck_pos = pygame.Vector2(WIDTH//2, HEIGHT//2)
+        puck_vel = pygame.Vector2(5, 4)
+
+    if puck_pos.x > WIDTH:
+        p1_score += 1
+        puck_pos = pygame.Vector2(WIDTH//2, HEIGHT//2)
+        puck_vel = pygame.Vector2(-5, 4)
+
+    draw()
+    clock.tick(60)
